@@ -1022,10 +1022,14 @@ CAMPUS_CLUBS = [
         "club_name": "Simple Charity",
         "org_type": OrgType.MINISTRY_ORGS,
 <<<<<<< HEAD
+<<<<<<< HEAD
         "advisor_name": "Mr. Thomas Biro",
 =======
         "advisor_name": "Thomas Biro",
 >>>>>>> 17b5c8e (created seed_clubs and updated app, models, and seed_locations to fit)
+=======
+        "advisor_name": "Mr. Thomas Biro",
+>>>>>>> 2267a59 (created seed_events and fixed database persistence (i think))
         "president_name": "Carolyn Stum",
         "description": "The mission of Simple Charity is to help students grow in loving and serving "
         "those in need through studying Jesus' love together and then applying it to our lives through local "
