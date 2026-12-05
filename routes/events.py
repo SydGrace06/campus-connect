@@ -50,3 +50,5 @@ def register_event_routes(app):
             },
             "club": club.club_name if club else None
         })
+
+# need api route for users to hide/add buttons for admins

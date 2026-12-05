@@ -11,7 +11,7 @@ def role_required(required_role):
         @login_required
         def wrapped_view(*args, **kwargs):
 
-            if current_user.role != required_role:
+            if current_user.user_role != required_role:
                 abort(403)
 
             return view_function(*args, **kwargs)

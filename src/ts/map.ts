@@ -89,6 +89,52 @@ if (mapElement) {
             actionsCell.appendChild(document.createTextNode(" "));
             actionsCell.appendChild(rsvpButton);
 
+        //     if(current_user.user_role !== "ADMIN"){
+        //     const favoriteButton = document.createElement("button");
+        //     favoriteButton.type = "button";
+        //     favoriteButton.textContent = " ☆ ";
+        //     favoriteButton.className = "btn btn-outline-primary btn-sm";
+        //     // Disable favorite if the event has no club
+        //     if (!event.club) {
+        //         favoriteButton.disabled = true;
+        //         favoriteButton.title = "This event has no associated club";
+        //     }
+        //     // RSVP button
+        //     const rsvpButton = document.createElement("button");
+        //     rsvpButton.type = "button";
+        //     rsvpButton.textContent = "RSVP";
+        //     rsvpButton.className = "btn btn-outline-success btn-sm";
+        //     actionsCell.appendChild(favoriteButton);
+        //     actionsCell.appendChild(document.createTextNode(" "));
+        //     actionsCell.appendChild(rsvpButton);
+        // }
+
+        //     if(current_user.user_role == "ADMIN"){
+        //         // edit button
+        //         const editButton = document.createElement("button");
+        //         editButton.type = "button";
+        //         editButton.textContent = " ✎ ";
+        //         editButton.className = "btn btn-outline-primary btn-sm";
+
+        //         editButton.addEventListener("click", () => {
+        //             window.location.href = `/events/${event.id}/edit`;});
+
+        //         // delete button
+        //         const deleteButton = document.createElement("button");
+        //         deleteButton.type = "button";
+        //         deleteButton.textContent = "X";
+        //         deleteButton.className = "btn btn-outline-success btn-sm";
+
+        //         deleteButton.addEventListener("click", () => {
+        //             window.location.href = `/events/${event.id}/delete`;});
+
+        //         actionsCell.appendChild(editButton);
+        //         actionsCell.appendChild(document.createTextNode(" "));
+        //         actionsCell.appendChild(deleteButton);
+
+                
+        //     }
+
             row.appendChild(actionsCell);
             tableBody.appendChild(row);
         });

@@ -46,7 +46,7 @@ def create_admin():
         username=username,
         email=email,
         pwd_hasher=pwd_hasher.hash(password),
-        role=UserRole.ADMIN
+        user_role=UserRole.ADMIN
     )
 
     db.session.add(admin)

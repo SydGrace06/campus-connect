@@ -10,7 +10,18 @@
     <div class="container mt-5">
         <h2 class="text-center">Edit Event - Campus Connect</h2>
 
-        <form method="POST" action="{{ url_for(post_edit_event') }}">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-warning">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+
+        <form method="POST" action="{{ url_for('post_edit_event', id=event.id) }}">
             {{ form.hidden_tag() }}
 
             <div class="form-group">
