@@ -120,7 +120,7 @@ def favorites_page():
     return render_template("favorites.html")
 
 
-@app.get("/my-rsvps")
+@app.get("/rsvp")
 @login_required
 def my_rsvps_page():
     return render_template("rsvp.html")
