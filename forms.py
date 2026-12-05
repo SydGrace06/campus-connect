@@ -20,8 +20,17 @@ def validate_email(self, field):
             "An account with this email already exists."
         )
 
+def validate_username(self, field):
+    existing_user = db.session.scalar(
+        db.select(Account).filter_by(username=field.data.strip())
+    )
+    if existing_user:
+        raise ValidationError(
+            "An account with this username already exists."
+        )
+
 class RegisterForm(FlaskForm):
-    username = StringField("Username: ", validators=[InputRequired(), Length(min=3, max=32)])
+    username = StringField("Username: ", validators=[InputRequired(), Length(min=3, max=32), validate_username])
     email = EmailField("Email: ", validators=[InputRequired(), Email(), validate_email])
     password = PasswordField("Password: ", 
         validators=[InputRequired(), Length(min=8, max=128)])
@@ -44,6 +53,7 @@ class AddEventForm(FlaskForm):
     date = DateField("Date: ", format="%M-%D-%Y", validators=[InputRequired()])
     time = TimeField("Start Time: ", format="%H:%M", validators=[InputRequired(), startTimeValidator])
     location = SelectField("Location: ", choices=[], validators=[InputRequired()])
+    submit = SubmitField("Add Event")
 
 class EditEventForm(FlaskForm):
     title = StringField("Event Title: ", validators=[InputRequired(), Length(max=32)])
@@ -54,7 +64,9 @@ class EditEventForm(FlaskForm):
     date = DateField("Date: ", format="%M-%D-%Y", validators=[InputRequired()])
     time = TimeField("Start Time: ", format="%H:%M", validators=[InputRequired(), startTimeValidator])
     location = SelectField("Location: ", choices=[], validators=[InputRequired()])
+    submit = SubmitField("Complete")
     
 class RSVPForm(FlaskForm):
     user_name = StringField("User Name: ", validators=[InputRequired()])
+    submit = SubmitField("RSVP")
 
