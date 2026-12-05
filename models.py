@@ -80,7 +80,7 @@ class Account(UserMixin, db.Model):
 
     username: Mapped[str] = mapped_column(String(32), primary_key=True)
     handle: Mapped[str] = mapped_column(String(15), nullable=True)
-    email: Mapped[str] = mapped_column(String(128))
+    email: Mapped[str] = mapped_column(String(128), unique=True)
     pwd_hasher: Mapped[bytes] = mapped_column(VARBINARY(255), nullable=False)
     favorites: Mapped[list['Favorite']] = relationship("Favorite", back_populates="account")
     registrations: Mapped[list['Registration']] = relationship("Registration", back_populates="registered_accounts")

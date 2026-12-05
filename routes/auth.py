@@ -91,7 +91,7 @@ def post_register():
     if form.validate_on_submit():
         try:
             username = cast(str, form.username.data)
-            email = cast(str, form.email.data)
+            email = cast(str, form.email.data.strip().lower())
             password = cast(str, form.password.data)
             user = Account(
                 username=username,
