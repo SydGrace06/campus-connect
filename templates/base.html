@@ -59,6 +59,18 @@
                             My RSVPs
                         </a>
                     </li>
+                    {% if current_user.is_authenticated and current_user.user_role.name == 'ADMIN' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('get_add_event_form') }}">
+                            + Add Event
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.get_logout') }}">
+                            Logout
+                        </a>
+                    </li>
                 </ul>
             </div>
         </div>
