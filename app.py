@@ -171,33 +171,52 @@ def delete_event(id: int):
 
 
 
+@app.get('/events/<int:id>/edit')
+@login_required
+def get_edit_event_form(id: int):
+    query: Select[tuple[Event]] = db.select(Event).where(Event.id == id)
+    event: Event | None = db.session.scalar(query)
 
-def edit_event(id):
-    pass
-    #bad form
-    #query: Select[tuple[Event]] = db.select(Event).where(Event.id == id)
-    #event: Event | None = db.session.scalar(query)
-    #form: AddEventForm = AddEventForm()
-    #form.title.data = event.title
-    #form.category.data = event.category
-    #form.date.data = event.date
-    #form.time.data = event.time
-    #form.location.data = event.location
+    if event is None:
+        flash("Event not found.", category="error")
+        return redirect(url_for("home"))
 
-    #if form.validate():
-            #title: str = form.title.data
-            #category: EventCategory = form.category.data
-            #date: date = form.date.data
-            #time: time = form.time.data
-            #location: CampusLocation = form.location.data
-    
-            #updated_event: Event = Event(title=title, category=category, date=date, time=time, location=location)
+    form: AddEventForm = AddEventForm(obj=event)
 
-            #db.session.delete(event)
-            #db.session.add(updated_event)             
-            #db.session.commit()
+    return render_template("event_form.html", form=form, event=event)
 
-        
+
+
+
+@app.post('/events/<int:id>/edit')
+@login_required
+def post_edit_event(id: int):
+
+    query: Select[tuple[Event]] = db.select(Event).where(Event.id == id)
+    event: Event | None = db.session.scalar(query)
+
+    if event is None:
+        flash("Event not found.", category="error")
+        return redirect(url_for("home"))
+
+    form: AddEventForm = AddEventForm()
+
+    if form.validate():
+        event.title = form.title.data
+        event.category = form.category.data
+        event.date = form.date.data
+        event.time = form.time.data
+        event.location = form.location.data
+
+        db.session.commit()
+
+        flash("Event Updated", category="success")
+        return redirect(url_for("home"))
+
+    for field_name, error_messages in form.errors.items():
+        for error_msg in error_messages:
+            flash(f"{field_name}: {error_msg}", category="error")
+            return render_template('event_form.html', form=form), 422        
         
 
 
