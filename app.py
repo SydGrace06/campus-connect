@@ -9,6 +9,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import FlaskForm
 from sqlalchemy import Enum as SQLEnum, Select, Integer, String, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.exc import IntegrityError
 from wtforms.fields import StringField, SubmitField, SelectField, IntegerField
 from wtforms.validators import InputRequired, NumberRange, Length
 
@@ -18,6 +19,7 @@ from enum import Enum
 
 from flask_login import login_required
 from extensions import login_manager, db
+from forms import AddEventForm
 
 from models import Club, Event, CampusLocation, OrgType, EventCategory
 from seed_locations import CAMPUS_LOCATIONS
@@ -114,6 +116,121 @@ def home():
     events: Sequence[Event] = db.session.scalars(query).all()
     return render_template("index.html", events=events)
 
+@app.get('/events/new')
+@login_required
+def get_add_event_form():
+    form: AddEventForm = AddEventForm()
+    form.location.choices = get_location_options()
+    return render_template('event_form.html', form=form)
+
+@app.post('/events/')
+@login_required
+def post_new_event():
+    form: AddEventForm = AddEventForm()
+    if form.validate():
+        title: str = form.title.data
+        category: EventCategory = form.category.data
+        date: date = form.date.data
+        time: time = form.time.data
+        location: CampusLocation = form.location.data
+
+        new_event: Event = Event(title=title, category=category, date=date, time=time, location=location)
+
+        try:
+            db.session.add(new_event)             
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash("Could not add event.", category="error")
+            return render_template('event_form.html', form=form), 422
+
+        flash("Event Created", category="success")
+        return redirect(url_for("home"))
+
+    for field_name, error_messages in form.errors.items():
+        for error_msg in error_messages:
+            flash(f"{field_name}: {error_msg}", category="error")
+            return render_template('event_form.html', form=form), 422
+
+
+@app.post('/events/<int:id>/delete')
+@login_required
+def delete_event(id: int):
+    query: Select[tuple[Event]] = db.select(Event).where(Event.id == id)
+    event: Event | None = db.session.scalar(query)
+    if event is not None:    
+        try:
+            db.session.delete(event)
+            db.session.commit()
+            flash("Event Deleted", category="success")
+        except IntegrityError:
+            db.session.rollback()
+            flash("Could not delete event.", category="error")
+    else:
+        flash("Event not found.", category="error")
+    return redirect(url_for("home"))
+
+
+
+@app.get('/events/<int:id>/edit')
+@login_required
+def get_edit_event_form(id: int):
+    query: Select[tuple[Event]] = db.select(Event).where(Event.id == id)
+    event: Event | None = db.session.scalar(query)
+
+    if event is None:
+        flash("Event not found.", category="error")
+        return redirect(url_for("home"))
+
+    form: AddEventForm = AddEventForm(obj=event)
+
+    return render_template("event_form.html", form=form, event=event)
+
+
+
+
+@app.post('/events/<int:id>/edit')
+@login_required
+def post_edit_event(id: int):
+
+    query: Select[tuple[Event]] = db.select(Event).where(Event.id == id)
+    event: Event | None = db.session.scalar(query)
+
+    if event is None:
+        flash("Event not found.", category="error")
+        return redirect(url_for("home"))
+
+    form: AddEventForm = AddEventForm()
+
+    if form.validate():
+        event.title = form.title.data
+        event.category = form.category.data
+        event.date = form.date.data
+        event.time = form.time.data
+        event.location = form.location.data
+
+        db.session.commit()
+
+        flash("Event Updated", category="success")
+        return redirect(url_for("home"))
+
+    for field_name, error_messages in form.errors.items():
+        for error_msg in error_messages:
+            flash(f"{field_name}: {error_msg}", category="error")
+            return render_template('event_form.html', form=form), 422        
+
+
+# ==============================================================================
+# Helper Functions
+# ==============================================================================
+
+def get_location_options() -> list[tuple[int, str]]:
+    query: Select[tuple[CampusLocation]] = db.select(CampusLocation).order_by(CampusLocation.name)
+    locations: list[tuple[int, str]] = [(location.id, location.name) for location in db.session.scalars(query).all()]
+    return locations    
+
+
+#@app.route('/api/events')
 @app.get("/favorites")
 @login_required
 def favorites_page():

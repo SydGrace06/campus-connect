@@ -16,3 +16,7 @@ class LoginForm(FlaskForm):
     password = PasswordField("Password: ", 
         validators=[InputRequired(), Length(min=8, max=128)])
     submit = SubmitField("Login")
+
+
+class AddEventForm(FlaskForm):
+    pass
