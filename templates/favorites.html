@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}My Favorites | Campus Connect{% endblock %}
+
+{% block content %}
+
+<section class="favorites-page py-4">
+    <h2>My Favorite Clubs</h2>
+
+    <p>
+        Keep track of the campus organizations
+        you're interested in.
+    </p>
+
+    <div id="favorites-list">
+        <p>Loading your favorite clubs...</p>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/favorites.js') }}"></script>
+{% endblock %}
