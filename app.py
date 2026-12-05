@@ -90,13 +90,6 @@ with app.app_context():
     
         db.session.commit()
 
-# Application configuration
-scriptdir = Path(__file__).resolve().parent
-dbfile = scriptdir / "users.db"
-
-app.config['SECRET_KEY'] = 'batteryhorsestapler'
-app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{dbfile}"
-
 login_manager.init_app(app)
 login_manager.login_view = 'auth.get_login'
 login_manager.session_protection = 'strong'
@@ -231,16 +224,13 @@ def get_location_options() -> list[tuple[int, str]]:
 
 
 #@app.route('/api/events')
-@app.get("/favorites")
-@login_required
-def favorites_page():
-    return render_template("favorites.html")
 
+#@app.get('/events/')
+#def get_events():
+#     query: Select[tuple[Event]] = db.select(Event)
+#     events: Sequence[Event] = db.session.scalars(query).all()
+#     return render_template('events.html', events=events)
 
-@app.get("/rsvp")
-@login_required
-def my_rsvps_page():
-    return render_template("rsvp.html")
 
 if __name__ == "__main__":
     app.run(debug=True)
