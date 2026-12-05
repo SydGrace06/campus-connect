@@ -120,6 +120,7 @@ def home():
 @login_required
 def get_add_event_form():
     form: AddEventForm = AddEventForm()
+    form.location.choices = get_location_options()
     return render_template('event_form.html', form=form)
 
 @app.post('/events/')
@@ -217,7 +218,16 @@ def post_edit_event(id: int):
         for error_msg in error_messages:
             flash(f"{field_name}: {error_msg}", category="error")
             return render_template('event_form.html', form=form), 422        
-        
+
+
+# ==============================================================================
+# Helper Functions
+# ==============================================================================
+
+def get_location_options() -> list[tuple[int, str]]:
+    query: Select[tuple[CampusLocation]] = db.select(CampusLocation).order_by(CampusLocation.name)
+    locations: list[tuple[int, str]] = [(location.id, location.name) for location in db.session.scalars(query).all()]
+    return locations    
 
 
 #@app.route('/api/events')
