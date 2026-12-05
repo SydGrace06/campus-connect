@@ -1,6 +1,16 @@
 from flask_wtf import FlaskForm
-from wtforms.fields import PasswordField, SubmitField, EmailField, StringField
-from wtforms.validators import InputRequired, Email, EqualTo, Length
+from wtforms.fields import PasswordField, SubmitField, EmailField, StringField, DateField, TimeField, SelectField
+from wtforms.validators import InputRequired, Email, EqualTo, Length, ValidationError
+from models import EventCategory
+
+
+#Custom Validators
+def startTimeValidator(self, field):
+    if field.data and (field.data.minute % 5 != 0 or field.data.second != 0):
+      raise ValidationError(
+          "Select a time in 5-minute increments (:00, :05, :10, :15, etc)."
+      )
+
 
 class RegisterForm(FlaskForm):
     username = StringField("Username: ", validators=[InputRequired(), Length(min=3, max=32)])
@@ -16,3 +26,27 @@ class LoginForm(FlaskForm):
     password = PasswordField("Password: ", 
         validators=[InputRequired(), Length(min=8, max=128)])
     submit = SubmitField("Login")
+
+class AddEventForm(FlaskForm):
+    title = StringField("Event Title: ", validators=[InputRequired(), Length(max=32)])
+    category = SelectField("Category: ", 
+                           choices=[(category.name, category.value)
+                            for category in EventCategory], 
+                            validators=[InputRequired()])
+    date = DateField("Date: ", format="%M-%D-%Y", validators=[InputRequired()])
+    time = TimeField("Start Time: ", format="%H:%M", validators=[InputRequired(), startTimeValidator()])
+    location = SelectField("Location: ", choices=[], validators=[InputRequired()])
+
+class EditEventForm(FlaskForm):
+    title = StringField("Event Title: ", validators=[InputRequired(), Length(max=32)])
+    category = SelectField("Category: ", 
+                            choices=[(category.name, category.value)
+                            for category in EventCategory], 
+                            validators=[InputRequired()])
+    date = DateField("Date: ", format="%M-%D-%Y", validators=[InputRequired()])
+    time = TimeField("Start Time: ", format="%H:%M", validators=[InputRequired(), startTimeValidator()])
+    location = SelectField("Location: ", choices=[], validators=[InputRequired()])
+    
+class RSVPForm(FlaskForm):
+    user_name = StringField("User Name: ", validators=[InputRequired()])
+

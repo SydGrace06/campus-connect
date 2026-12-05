@@ -35,7 +35,9 @@ class EventCategory(Enum):
     MINISTRY               = 'Ministry'
     OTHER                  = 'Other'
 
-
+class UserRole(Enum):
+    STUDENT = 'Student'
+    ADMIN = 'Admin'
 
 class CampusLocation(db.Model):
     __tablename__ = "campus_locations"
@@ -82,6 +84,7 @@ class Account(UserMixin, db.Model):
     pwd_hasher: Mapped[bytes] = mapped_column(VARBINARY(255), nullable=False)
     favorites: Mapped[list['Favorite']] = relationship("Favorite", back_populates="account")
     registrations: Mapped[list['Registration']] = relationship("Registration", back_populates="registered_accounts")
+    user_role: Mapped[UserRole] = mapped_column(SQLEnum(UserRole), nullable=False, default=UserRole.STUDENT)
 
 
     def get_id(self):
@@ -116,4 +119,5 @@ class Registration(db.Model):
     registered_accounts: Mapped['Account'] = relationship(back_populates='registrations')
 
 
-# when you add the event model, it will likely need a foreign key to campus_locations.id, so each event can reference a building instead of storing its own coordinates
+# when you add the event model, it will likely need a foreign key to campus_locations.id, 
+# so each event can reference a building instead of storing its own coordinates
