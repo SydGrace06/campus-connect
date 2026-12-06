@@ -50,7 +50,7 @@ class AddEventForm(FlaskForm):
                            choices=[(category.name, category.value)
                             for category in EventCategory], 
                             validators=[InputRequired()])
-    date = DateField("Date: ", format="%M-%D-%Y", validators=[InputRequired()])
+    date = DateField("Date: ", format="%Y-%m-%d", validators=[InputRequired()])
     time = TimeField("Start Time: ", format="%H:%M", validators=[InputRequired(), startTimeValidator])
     location = SelectField("Location: ", choices=[], validators=[InputRequired()])
     submit = SubmitField("Add Event")
@@ -61,7 +61,7 @@ class EditEventForm(FlaskForm):
                             choices=[(category.name, category.value)
                             for category in EventCategory], 
                             validators=[InputRequired()])
-    date = DateField("Date: ", format="%M-%D-%Y", validators=[InputRequired()])
+    date = DateField("Date: ", format="%Y-%m-%d", validators=[InputRequired()])
     time = TimeField("Start Time: ", format="%H:%M", validators=[InputRequired(), startTimeValidator])
     location = SelectField("Location: ", choices=[], validators=[InputRequired()])
     submit = SubmitField("Complete")

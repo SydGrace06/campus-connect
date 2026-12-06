@@ -123,12 +123,14 @@ def get_add_event_form():
 @role_required(UserRole.ADMIN)
 def post_new_event():
     form: AddEventForm = AddEventForm()
+    form.location.choices = get_location_options()
     if form.validate():
         title: str = form.title.data
         category: EventCategory = form.category.data
         date: date = form.date.data
         time: time = form.time.data
-        location: CampusLocation = form.location.data
+        location_id = int(form.location.data)
+        location = db.session.get(CampusLocation, location_id)
 
         new_event: Event = Event(title=title, category=category, date=date, time=time, location=location)
 
@@ -198,13 +200,15 @@ def post_edit_event(id: int):
         return redirect(url_for("home"))
 
     form: AddEventForm = AddEventForm()
+    form.location.choices = get_location_options()
 
     if form.validate():
         event.title = form.title.data
         event.category = form.category.data
         event.date = form.date.data
         event.time = form.time.data
-        event.location = form.location.data
+        location_id = int(form.location.data)
+        event.location = db.session.get(CampusLocation, location_id)
 
         db.session.commit()
 
@@ -219,11 +223,11 @@ def post_edit_event(id: int):
 
 @app.get('/favorites')
 def favorites_page():
-    pass
+    return render_template('favorites.html')
 
 @app.get('/rsvp')
 def my_rsvps_page():
-    pass
+    return render_template('rsvp.html')
 # ==============================================================================
 # Helper Functions
 # ==============================================================================

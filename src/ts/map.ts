@@ -36,7 +36,7 @@ if (mapElement) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
-            cell.colSpan = 6;
+            cell.colSpan = 7;
             cell.className = "text-center";
             cell.textContent = "No events found.";
 
