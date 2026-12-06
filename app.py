@@ -18,12 +18,12 @@ from pathlib import Path
 from enum import Enum
 
 from routes.permissions import role_required
-from flask_login import login_required
+from flask_login import login_required, current_user
 from extensions import login_manager, db
 from forms import AddEventForm
 from models import UserRole
 
-from models import Club, Event, CampusLocation, OrgType, EventCategory
+from models import Club, Event, CampusLocation, OrgType, EventCategory, Favorite
 from seed_locations import CAMPUS_LOCATIONS
 from seed_clubs import CAMPUS_CLUBS
 from seed_events import CAMPUS_EVENTS
@@ -222,9 +222,45 @@ def post_edit_event(id: int):
 
 
 @app.get('/favorites')
+@role_required(UserRole.STUDENT)
 def favorites_page():
-    return render_template('favorites.html')
+    query: Select[tuple[Event]] = db.select(Event).join(Favorite).where(Favorite.account_username == current_user.username)
+    favorites = db.session.scalars(query).all()
+    return render_template('favorites.html', favorites=favorites)
 
+@app.post("/favorites/<int:event_id>")
+@role_required(UserRole.STUDENT)
+def add_favorite(event_id: int):
+    query: Select[tuple[Event]] = db.select(Event).where(Event.id == event_id)
+    event: Event | None = db.session.scalar(query)
+    
+    if event is None:
+        flash("Event not found.", category="error")
+        return redirect(url_for("home"))
+
+    existing_favorite: Favorite | None = db.session.scalar(
+        db.select(Favorite).where(Favorite.account_username == current_user.username,
+                                  Favorite.event_id == event_id)
+    )
+
+    if existing_favorite is not None:
+        flash("Event already favorited")
+        return redirect(url_for("favorites_page"))
+    
+    favorite = Favorite(account_username=current_user.username, event_id=event_id)
+
+    try:
+        db.session.add(favorite)
+        db.session.commit()
+        flash("Event favorited!", category="success")
+        return redirect(url_for("favorites_page"))
+    except IntegrityError:
+        db.session.rollback()
+        flash("Could not favorite event.", category="error")
+        return redirect(url_for("home"))
+
+
+    
 @app.get('/rsvp')
 def my_rsvps_page():
     return render_template('rsvp.html')

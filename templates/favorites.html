@@ -12,7 +12,7 @@
         </a>
     </div>
     
-    <h2>My Favorite Clubs</h2>
+    <h2>My Favorite Events</h2>
 
     <p>
         Keep track of the campus organizations
@@ -20,7 +20,28 @@
     </p>
 
     <div id="favorites-list">
-        <p>Loading your favorite clubs...</p>
+    {% if favorites %}
+        <ul class="list-group">
+
+        {% for event in favorites %}
+            <li class="list-group-item">
+                <h5>{{ event.title }}</h5>
+                <p class="mb-1">
+                    {{ event.category.value }}
+                </p>
+                <p class="mb-1">
+                    {{ event.location.name }}
+                </p>
+                <small>
+                    {{ event.date }} at {{ event.time }}
+                </small>
+            </li>
+            {% endfor %}
+            </ul>
+    {% else %}
+        <p>No favorites found.</p>
+        
+        {% endif %}
     </div>
 </section>
 

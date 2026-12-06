@@ -61,6 +61,7 @@ class Event(db.Model):
     club_id: Mapped[int] = mapped_column(Integer, db.ForeignKey('clubs.id'), nullable=True)
     club: Mapped['Club'] = relationship("Club", back_populates="events")
     registrations: Mapped[list['Registration']] = relationship("Registration", back_populates="event")
+    favorited: Mapped[list['Favorite']] = relationship("Favorite", back_populates="event")
 
 class Club(db.Model):
     __tablename__ = "clubs"
@@ -73,7 +74,6 @@ class Club(db.Model):
     president_name: Mapped[str] = mapped_column(String(32))
     description: Mapped[str] = mapped_column(String(1026), nullable=True)
     events: Mapped[list['Event']] = relationship("Event", back_populates="club")
-    favorited: Mapped[list['Favorite']] = relationship("Favorite", back_populates="club")
 
 class Account(UserMixin, db.Model):
     __tablename__ = "accounts"
@@ -103,10 +103,10 @@ class Favorite(db.Model):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     account_username: Mapped[str] = mapped_column(String(32), ForeignKey('accounts.username'))
-    club_id: Mapped[int] = mapped_column(Integer, ForeignKey('clubs.id'))
+    event_id: Mapped[int] = mapped_column(Integer, ForeignKey('events.id'))
 
     account: Mapped['Account'] = relationship(back_populates='favorites')
-    club: Mapped['Club'] = relationship(back_populates='favorited')
+    event: Mapped['Event'] = relationship(back_populates='favorited')
 
 class Registration(db.Model):
     __tablename__ = "registrations"
