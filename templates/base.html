@@ -23,7 +23,7 @@
         href="{{ url_for('static', filename='core.css') }}"
     >
 </head>
-<body>
+<body data-user-role="{{ current_user.user_role.name if current_user.is_authenticated else '' }}">
     <header class="site-header">
         <h1>Campus Connect</h1>
         <p>Find your next campus event.</p>
@@ -49,6 +49,7 @@
                             Discover Events
                         </a>
                     </li>
+                    {% if current_user.is_authenticated and current_user.user_role.name == 'STUDENT' %}
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('favorites_page') }}">
                             My Favorites
@@ -59,7 +60,13 @@
                             My RSVPs
                         </a>
                     </li>
+                    {% endif %}
                     {% if current_user.is_authenticated and current_user.user_role.name == 'ADMIN' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('my_rsvps_page') }}">
+                            Event RSVPs
+                        </a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('get_add_event_form') }}">
                             + Add Event
