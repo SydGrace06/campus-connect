@@ -6,6 +6,7 @@
 // Events will be loaded from the Flask API
 let events: CampusEvent[] = [];
 
+const userRole = document.body.dataset.userRole;
 const mapElement = document.getElementById("map");
 
 if (mapElement) {
@@ -36,7 +37,7 @@ if (mapElement) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
-            cell.colSpan = 6;
+            cell.colSpan = 7;
             cell.className = "text-center";
             cell.textContent = "No events found.";
 
@@ -67,12 +68,28 @@ if (mapElement) {
             // Create the Actions column
             const actionsCell = document.createElement("td");
 
+            if(userRole === "STUDENT"){
             // Favorite club button
             const favoriteButton = document.createElement("button");
             favoriteButton.type = "button";
             favoriteButton.textContent = " ☆ ";
             favoriteButton.className = "btn btn-outline-primary btn-sm";
 
+            favoriteButton.addEventListener("click", async () => {
+                    const response = await fetch(`/favorites/${event.id}`,
+                        {
+                            method: "POST"
+                        }
+                    );
+                    if(!response.ok){
+                        throw new Error(`Favorite failed: ${response.status}`);
+                    }
+
+                    favoriteButton.textContent = "★";
+                    favoriteButton.classList.remove("btn-outline-primary");
+                    favoriteButton.classList.add("btn-primary");
+            }
+        )
             // Disable favorite if the event has no club
             if (!event.club) {
                 favoriteButton.disabled = true;
@@ -85,55 +102,61 @@ if (mapElement) {
             rsvpButton.textContent = "RSVP";
             rsvpButton.className = "btn btn-outline-success btn-sm";
 
+            rsvpButton.addEventListener("click", async () => {
+                    const response = await fetch(`/rsvp/${event.id}`,
+                        {
+                            method: "POST"
+                        }
+                    );
+                    if(!response.ok){
+                        throw new Error(`RSVP failed: ${response.status}`);
+                    }
+
+                    rsvpButton.textContent = "RSVP";
+                    rsvpButton.classList.remove("btn-outline-success");
+                    rsvpButton.classList.add("btn-success");
+            }
+        )
+
             actionsCell.appendChild(favoriteButton);
             actionsCell.appendChild(document.createTextNode(" "));
             actionsCell.appendChild(rsvpButton);
+    }
 
-        //     if(current_user.user_role !== "ADMIN"){
-        //     const favoriteButton = document.createElement("button");
-        //     favoriteButton.type = "button";
-        //     favoriteButton.textContent = " ☆ ";
-        //     favoriteButton.className = "btn btn-outline-primary btn-sm";
-        //     // Disable favorite if the event has no club
-        //     if (!event.club) {
-        //         favoriteButton.disabled = true;
-        //         favoriteButton.title = "This event has no associated club";
-        //     }
-        //     // RSVP button
-        //     const rsvpButton = document.createElement("button");
-        //     rsvpButton.type = "button";
-        //     rsvpButton.textContent = "RSVP";
-        //     rsvpButton.className = "btn btn-outline-success btn-sm";
-        //     actionsCell.appendChild(favoriteButton);
-        //     actionsCell.appendChild(document.createTextNode(" "));
-        //     actionsCell.appendChild(rsvpButton);
-        // }
+            else if(userRole === "ADMIN"){
+                // edit button
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.textContent = " ✎ ";
+                editButton.className = "btn btn-outline-primary btn-sm";
 
-        //     if(current_user.user_role == "ADMIN"){
-        //         // edit button
-        //         const editButton = document.createElement("button");
-        //         editButton.type = "button";
-        //         editButton.textContent = " ✎ ";
-        //         editButton.className = "btn btn-outline-primary btn-sm";
+                editButton.addEventListener("click", () => {
+                    window.location.href = `/events/${event.id}/edit`;});
 
-        //         editButton.addEventListener("click", () => {
-        //             window.location.href = `/events/${event.id}/edit`;});
+                // delete button
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.textContent = "X";
+                deleteButton.className = "btn btn-outline-danger btn-sm";
 
-        //         // delete button
-        //         const deleteButton = document.createElement("button");
-        //         deleteButton.type = "button";
-        //         deleteButton.textContent = "X";
-        //         deleteButton.className = "btn btn-outline-success btn-sm";
+                deleteButton.addEventListener("click", async () => {
+                const response = await fetch(`/events/${event.id}/delete`, {
+                    method: "POST"
+                }
+                );
 
-        //         deleteButton.addEventListener("click", () => {
-        //             window.location.href = `/events/${event.id}/delete`;});
+                if (!response.ok) { throw new Error(`Delete failed: ${response.status}`);}
 
-        //         actionsCell.appendChild(editButton);
-        //         actionsCell.appendChild(document.createTextNode(" "));
-        //         actionsCell.appendChild(deleteButton);
+                window.location.reload();
+
+});
+
+                actionsCell.appendChild(editButton);
+                actionsCell.appendChild(document.createTextNode(" "));
+                actionsCell.appendChild(deleteButton);
 
                 
-        //     }
+            }
 
             row.appendChild(actionsCell);
             tableBody.appendChild(row);
