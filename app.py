@@ -23,7 +23,7 @@ from extensions import login_manager, db
 from forms import AddEventForm
 from models import UserRole
 
-from models import Club, Event, CampusLocation, OrgType, EventCategory, Favorite
+from models import Club, Event, CampusLocation, OrgType, EventCategory, Favorite, Registration
 from seed_locations import CAMPUS_LOCATIONS
 from seed_clubs import CAMPUS_CLUBS
 from seed_events import CAMPUS_EVENTS
@@ -158,6 +158,19 @@ def delete_event(id: int):
     event: Event | None = db.session.scalar(query)
     if event is not None:    
         try:
+            fav_query = db.select(Favorite).where(Favorite.event_id == id)
+            favorites = db.session.scalars(fav_query).all()
+
+            for fav in favorites:
+                db.session.delete(fav)
+
+            rsvp_query = db.select(Registration).where(Registration.event_id == id)
+            rsvps = db.session.scalars(rsvp_query).all()
+
+            for rsvp in rsvps:
+                db.session.delete(rsvp)
+
+
             db.session.delete(event)
             db.session.commit()
             flash("Event Deleted", category="success")

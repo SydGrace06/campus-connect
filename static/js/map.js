@@ -107,8 +107,14 @@ if (mapElement) {
                 deleteButton.type = "button";
                 deleteButton.textContent = "X";
                 deleteButton.className = "btn btn-outline-danger btn-sm";
-                deleteButton.addEventListener("click", () => {
-                    window.location.href = `/events/${event.id}/delete`;
+                deleteButton.addEventListener("click", async () => {
+                    const response = await fetch(`/events/${event.id}/delete`, {
+                        method: "POST"
+                    });
+                    if (!response.ok) {
+                        throw new Error(`Delete failed: ${response.status}`);
+                    }
+                    window.location.reload();
                 });
                 actionsCell.appendChild(editButton);
                 actionsCell.appendChild(document.createTextNode(" "));
