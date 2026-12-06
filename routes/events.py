@@ -1,6 +1,8 @@
 # contains routes for viewing and searching events
 from flask import jsonify
-from models import db, Event, CampusLocation, Club
+from models import db, Event, CampusLocation, Club, Registration, UserRole
+from flask_login import current_user, login_required
+from permissions import role_required
 
 def register_event_routes(app):
 
@@ -51,4 +53,56 @@ def register_event_routes(app):
             "club": club.club_name if club else None
         })
 
-# need api route for users to hide/add buttons for admins
+    @app.get("/api/admin/events-rsvps")
+    @role_required(UserRole.ADMIN)
+    def get_all_event_rsvps():
+        events = db.session.execute(db.select(Event)).scalars().all()
+
+        results = []
+
+        for event in events:
+            rsvps = []
+
+            for registration in event.registrations:
+                account = registration.registered_accounts
+
+                rsvps.append({
+                    "username": account.username,
+                    "email": account.email
+                })
+
+            results.append({
+                "id": event.id,
+                "title": event.title,
+                "category": event.category.value,
+                "date": event.date.isoformat(),
+                "time": event.time.strftime("%H:%M"),
+                "rsvps": rsvps
+            })
+
+        return jsonify(results)
+
+    @app.get("/api/my-rsvps")
+    @login_required
+    def get_my_rsvps():
+        results = db.session.execute(
+            db.select(Registration).join(Event, Registration.event_id == Event.id)
+            .where(Registration.account_username == current_user.username)
+        ).scalars().all()
+
+        events = []
+
+        for registration in results:
+            event = registration.event
+            location = event.location
+
+            events.append({
+                "id": event.id,
+                "title": event.title,
+                "category": event.category.value,
+                "date": event.date.isoformat(),
+                "time": event.time.strftime("%H:%M"),
+                "location": location.name
+            })
+
+        return jsonify(events)

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}My RSVPs | Campus Connect{% endblock %}
+
+{% block content %}
+
+<section class="rsvps-page py-4">
+    <h2>Registered Events</h2>
+
+    <p>
+        View the campus events students have signed up for.
+    </p>
+
+    <div id="rsvp-list">
+        <p>Loading registered events...</p>
+    </div>
+</section>
+
+
+<script src="{{ url_for('static', filename='dist/rsvp_admin.js') }}" defer></script>
+{% endblock %}
