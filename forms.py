@@ -67,6 +67,6 @@ class EditEventForm(FlaskForm):
     submit = SubmitField("Complete")
     
 class RSVPForm(FlaskForm):
-    user_name = StringField("User Name: ", validators=[InputRequired()])
+    username = StringField("User Name: ", validators=[InputRequired()])
     submit = SubmitField("RSVP")
 

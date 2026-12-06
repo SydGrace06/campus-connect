@@ -223,7 +223,13 @@ def favorites_page():
 
 @app.get('/rsvp')
 def my_rsvps_page():
-    pass
+    return render_template("rsvp.html")
+
+@app.get('/rsvp/all')
+@role_required(UserRole.ADMIN)
+def all_rsvps_page():
+    return render_template("rsvp_admin.html")
+
 # ==============================================================================
 # Helper Functions
 # ==============================================================================
