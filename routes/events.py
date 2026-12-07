@@ -2,7 +2,7 @@
 from flask import jsonify
 from models import db, Event, CampusLocation, Club, Registration, UserRole
 from flask_login import current_user, login_required
-from permissions import role_required
+from .permissions import role_required
 
 def register_event_routes(app):
 
