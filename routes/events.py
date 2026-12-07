@@ -53,7 +53,7 @@ def register_event_routes(app):
             "club": club.club_name if club else None
         })
 
-    @app.get("/api/admin/events-rsvps")
+    @app.get("/api/admin/event-rsvps")
     @role_required(UserRole.ADMIN)
     def get_all_event_rsvps():
         events = db.session.execute(db.select(Event)).scalars().all()
