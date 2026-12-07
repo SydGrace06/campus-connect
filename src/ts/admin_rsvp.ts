@@ -1,6 +1,6 @@
 
-import { EventRSVPsSchema } from "./schemas/rsvp_schemas";
-import type { EventRSVPs } from "./schemas/rsvp_schemas";
+import { EventRSVPsSchema } from "./schemas/rsvp_schemas.js";
+import type { EventRSVPs } from "./schemas/rsvp_schemas.js";
 
 async function loadEventRSVPs(): Promise<void> {
 

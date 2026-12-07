@@ -1,4 +1,4 @@
-import { EventRSVPsSchema } from "./schemas/rsvp_schemas";
+import { EventRSVPsSchema } from "./schemas/rsvp_schemas.js";
 async function loadEventRSVPs() {
     const rsvpList = document.getElementById("rsvp-list");
     if (!(rsvpList instanceof HTMLDivElement)) {
