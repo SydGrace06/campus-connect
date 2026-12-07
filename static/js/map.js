@@ -15,6 +15,26 @@ if (mapElement) {
             'OpenStreetMap</a> contributors'
     }).addTo(map);
     const markerLayer = L.layerGroup().addTo(map);
+    // Convert 2026-12-10 into December 10, 2026
+    function formatDate(date) {
+        const parsedDate = new Date(`${date}T00:00:00`);
+        return parsedDate.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+    }
+    // Convert 19:00 into 7:00 PM
+    function formatTime(time) {
+        const [hours, minutes] = time.split(":").map(Number);
+        const date = new Date();
+        date.setHours(hours, minutes, 0, 0);
+        return date.toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+        });
+    }
     function updateEventTable(filteredEvents) {
         const tableBody = document.getElementById("event-table-body");
         if (!tableBody) {
@@ -39,8 +59,8 @@ if (mapElement) {
             const values = [
                 event.title,
                 event.category,
-                event.date,
-                event.time,
+                formatDate(event.date),
+                formatTime(event.time),
                 event.location.name,
                 event.club ?? "—"
             ];
@@ -108,9 +128,7 @@ if (mapElement) {
                 deleteButton.textContent = "X";
                 deleteButton.className = "btn btn-outline-danger btn-sm";
                 deleteButton.addEventListener("click", async () => {
-                    const response = await fetch(`/events/${event.id}/delete`, {
-                        method: "POST"
-                    });
+                    const response = await fetch(`/events/${event.id}/delete`, { method: "POST" });
                     if (!response.ok) {
                         throw new Error(`Delete failed: ${response.status}`);
                     }
@@ -130,6 +148,8 @@ if (mapElement) {
         const dateInput = document.getElementById("date-range");
         // Filter events using the current search and dropdown values
         const filteredEvents = filterEvents(events, searchInput.value, categoryInput.value, dateInput.value);
+        // Sort filtered events by date (earliest first)
+        filteredEvents.sort((a, b) => a.date.localeCompare(b.date));
         updateEventTable(filteredEvents);
         // Remove the old markers
         markerLayer.clearLayers();
