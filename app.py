@@ -282,6 +282,38 @@ def my_rsvps_page():
 @role_required(UserRole.ADMIN)
 def all_rsvps_page():
     return render_template("rsvp_admin.html")
+
+@app.post("/rsvp/<int:event_id>")
+@role_required(UserRole.STUDENT)
+def add_rsvp(event_id: int):
+    query: Select[tuple[Event]] = db.select(Event).where(Event.id == event_id)
+    event: Event | None = db.session.scalar(query)
+    
+    if event is None:
+        flash("Event not found.", category="error")
+        return redirect(url_for("home"))
+
+    existing_rsvp: Registration | None = db.session.scalar(
+        db.select(Registration).where(Registration.account_username == current_user.username,
+                                  Registration.event_id == event_id)
+    )
+
+    if existing_rsvp is not None:
+        flash("Already RSVPed for Event")
+        return redirect(url_for("my_rsvps_page"))
+    
+    rsvp = Registration(account_username=current_user.username, event_id=event_id)
+
+    try:
+        db.session.add(rsvp)
+        db.session.commit()
+        flash("RSVPed to Event!", category="success")
+        return redirect(url_for("my_rsvps_page"))
+    except IntegrityError:
+        db.session.rollback()
+        flash("Could not RSVP to event.", category="error")
+        return redirect(url_for("home"))
+    
 # ==============================================================================
 # Helper Functions
 # ==============================================================================
