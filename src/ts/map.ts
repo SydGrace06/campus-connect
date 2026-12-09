@@ -5,6 +5,7 @@
 
 // Events will be loaded from the Flask API
 let events: CampusEvent[] = [];
+let myRsvpEventIds = new Set<number>(); // persist RSVP
 
 const userRole = document.body.dataset.userRole;
 const mapElement = document.getElementById("map");
@@ -45,6 +46,29 @@ if (mapElement) {
             minute: "2-digit",
             hour12: true
         });
+    }
+
+    async function loadMyRsvps(): Promise<void> {
+        if (userRole !== "STUDENT") {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/my-rsvps");
+
+            if (!response.ok) {
+                throw new Error(`Failed to load RSVPs: ${response.status}`);
+            }
+
+            const myRsvps = await response.json();
+
+            myRsvpEventIds = new Set(
+                myRsvps.map((rsvp: { id: number }) => rsvp.id)
+            );
+
+        } catch (error) {
+            console.error("Error loading my RSVPs:", error);
+        }
     }
 
     function updateEventTable(filteredEvents: CampusEvent[]): void {
@@ -128,32 +152,53 @@ if (mapElement) {
             // RSVP button
             const rsvpButton = document.createElement("button");
             rsvpButton.type = "button";
-            rsvpButton.textContent = "RSVP";
-            rsvpButton.className = "btn btn-outline-success btn-sm";
+
+            const eventId = event.id;
+
+            // Update the button's appearance based on RSVP status
+            function updateRsvpButton(isRsvped: boolean): void {
+                if (isRsvped) {
+                    rsvpButton.textContent = "Cancel RSVP";
+                    rsvpButton.className = "btn btn-danger btn-sm";
+                } else {
+                    rsvpButton.textContent = "RSVP";
+                    rsvpButton.className = "btn btn-outline-success btn-sm";
+                }
+            }
+
+            // Set the initial button appearance
+            updateRsvpButton( eventId !== undefined && myRsvpEventIds.has(eventId) );
 
             rsvpButton.addEventListener("click", async () => {
+                if (eventId === undefined) { return; }
+
+                const isRsvped = myRsvpEventIds.has(eventId);
+
                 try {
-                    const response = await fetch(`/rsvp/${event.id}`, {
-                        method: "POST"
+                    const response = await fetch(`/rsvp/${eventId}`, {
+                        method: isRsvped ? "DELETE" : "POST"
                     });
 
                     if (!response.ok) {
-                        throw new Error(`RSVP failed: ${response.status}`);
+                        throw new Error(`RSVP request failed: ${response.status}`);
                     }
 
-                    rsvpButton.textContent = "RSVP'd";
-                    rsvpButton.disabled = true;
-                    rsvpButton.classList.remove("btn-outline-success");
-                    rsvpButton.classList.add("btn-success");
+                    if (isRsvped) {
+                        myRsvpEventIds.delete(eventId);
+                        updateRsvpButton(false);
+                    } else {
+                        myRsvpEventIds.add(eventId);
+                        updateRsvpButton(true);
+                    }
 
                 } catch (error) {
-                    console.error("Error submitting RSVP:", error);
+                    console.error("Error updating RSVP:", error);
                 }
             });
 
             actionsCell.appendChild(favoriteButton);
             actionsCell.appendChild(document.createTextNode(" "));
-            actionsCell.appendChild(rsvpButton);
+            actionsCell.appendChild(rsvpButton);  
     } else if (userRole === "ADMIN") {
         // edit button
         const editButton = document.createElement("button");
@@ -239,6 +284,8 @@ if (mapElement) {
             }
 
             events = await response.json();
+
+            await loadMyRsvps();
 
             updateMapMarkers();
 

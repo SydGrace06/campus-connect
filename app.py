@@ -1,17 +1,12 @@
 from __future__ import annotations
 
 from datetime import date, time
-from flask import Flask, request, session
-from flask import redirect, url_for, render_template, flash
+from flask import Flask
+from flask import redirect, url_for, render_template, flash, jsonify
 from routes.events import register_event_routes
 
-from flask_sqlalchemy import SQLAlchemy
-from flask_wtf import FlaskForm
-from sqlalchemy import Enum as SQLEnum, Select, Integer, String, CheckConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Enum as SQLEnum, Select
 from sqlalchemy.exc import IntegrityError
-from wtforms.fields import StringField, SubmitField, SelectField, IntegerField
-from wtforms.validators import InputRequired, NumberRange, Length
 
 from collections.abc import Sequence
 from pathlib import Path
@@ -23,14 +18,10 @@ from extensions import login_manager, db
 from forms import AddEventForm
 from models import UserRole
 
-from models import Club, Event, CampusLocation, OrgType, EventCategory, Favorite, Registration
+from models import Club, Event, CampusLocation, EventCategory, Favorite, Registration
 from seed_locations import CAMPUS_LOCATIONS
 from seed_clubs import CAMPUS_CLUBS
 from seed_events import CAMPUS_EVENTS
-
-# update for our forms:
-# from forms import AuthorForm, BookForm
-# from models import db, Author, Book
 
 # identify the full path to the database file
 scriptdir: Path = Path(__file__).resolve().parent
@@ -331,6 +322,28 @@ def add_rsvp(event_id: int):
         db.session.rollback()
         flash("Could not RSVP to event.", category="error")
         return redirect(url_for("home"))
+
+@app.route("/rsvp/<int:event_id>", methods=["DELETE"])
+@role_required(UserRole.STUDENT)
+def cancel_rsvp(event_id: int):
+    existing_rsvp = db.session.scalar(
+        db.select(Registration).where(
+            Registration.account_username == current_user.username,
+            Registration.event_id == event_id
+        )
+    )
+
+    if existing_rsvp is None:
+        return jsonify({"error": "RSVP not found"}), 404
+
+    try:
+        db.session.delete(existing_rsvp)
+        db.session.commit()
+        return jsonify({"message": "RSVP cancelled successfully"}), 200
+
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Could not cancel RSVP"}), 500
     
 # ==============================================================================
 # Helper Functions
