@@ -1,6 +1,5 @@
-
-import { StudentRSVPsSchema } from "./schemas/rsvp_schemas";
-import type { StudentRSVPs } from "./schemas/rsvp_schemas";
+import { StudentRSVPsSchema } from "./schemas/rsvp_schemas.js";
+import type { StudentRSVPs } from "./schemas/rsvp_schemas.js";
 
 async function loadRSVPTable(): Promise<void> {
 
@@ -77,6 +76,4 @@ async function loadRSVPTable(): Promise<void> {
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    loadRSVPTable();
-});
+loadRSVPTable();

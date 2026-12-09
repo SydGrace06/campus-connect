@@ -275,13 +275,31 @@ def add_favorite(event_id: int):
 
     
 @app.get('/rsvp')
+@role_required(UserRole.STUDENT)
 def my_rsvps_page():
-    return render_template("rsvp.html")
+    query: Select[tuple[Event]] = (
+        db.select(Event)
+        .join(Registration)
+        .where(Registration.account_username == current_user.username)
+        .order_by(Event.date, Event.time)
+    )
+
+    rsvps = db.session.scalars(query).all()
+
+    return render_template("rsvp.html", rsvps=rsvps)
 
 @app.get('/rsvp/all')
 @role_required(UserRole.ADMIN)
 def all_rsvps_page():
-    return render_template("rsvp_admin.html")
+    query = (
+        db.select(Event, Registration)
+        .join(Registration, Registration.event_id == Event.id)
+        .order_by(Event.date, Event.time)
+    )
+
+    rsvps = db.session.execute(query).all()
+
+    return render_template("rsvp_admin.html", rsvps=rsvps)
 
 @app.post("/rsvp/<int:event_id>")
 @role_required(UserRole.STUDENT)

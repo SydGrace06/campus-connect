@@ -101,20 +101,24 @@ if (mapElement) {
             favoriteButton.className = "btn btn-outline-primary btn-sm";
 
             favoriteButton.addEventListener("click", async () => {
-                    const response = await fetch(`/favorites/${event.id}`,
-                        {
-                            method: "POST"
-                        }
-                    );
-                    if(!response.ok){
+                try {
+                    const response = await fetch(`/favorites/${event.id}`, {
+                        method: "POST"
+                    });
+
+                    if (!response.ok) {
                         throw new Error(`Favorite failed: ${response.status}`);
                     }
 
                     favoriteButton.textContent = "★";
                     favoriteButton.classList.remove("btn-outline-primary");
                     favoriteButton.classList.add("btn-primary");
-            }
-        )
+
+                } catch (error) {
+                    console.error("Error favoriting event:", error);
+                }
+            });
+
             // Disable favorite if the event has no club
             if (!event.club) {
                 favoriteButton.disabled = true;
@@ -128,20 +132,24 @@ if (mapElement) {
             rsvpButton.className = "btn btn-outline-success btn-sm";
 
             rsvpButton.addEventListener("click", async () => {
-                    const response = await fetch(`/rsvp/${event.id}`,
-                        {
-                            method: "POST"
-                        }
-                    );
-                    if(!response.ok){
+                try {
+                    const response = await fetch(`/rsvp/${event.id}`, {
+                        method: "POST"
+                    });
+
+                    if (!response.ok) {
                         throw new Error(`RSVP failed: ${response.status}`);
                     }
 
-                    rsvpButton.textContent = "RSVP";
+                    rsvpButton.textContent = "RSVP'd";
+                    rsvpButton.disabled = true;
                     rsvpButton.classList.remove("btn-outline-success");
                     rsvpButton.classList.add("btn-success");
-            }
-        )
+
+                } catch (error) {
+                    console.error("Error submitting RSVP:", error);
+                }
+            });
 
             actionsCell.appendChild(favoriteButton);
             actionsCell.appendChild(document.createTextNode(" "));
@@ -177,8 +185,8 @@ if (mapElement) {
         actionsCell.appendChild(deleteButton);
     }
 
-        row.appendChild(actionsCell);
-        tableBody.appendChild(row);
+            row.appendChild(actionsCell);
+            tableBody.appendChild(row);
         });
     }
 
