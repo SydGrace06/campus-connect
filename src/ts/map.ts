@@ -22,7 +22,32 @@ if (mapElement) {
 
     const markerLayer = L.layerGroup().addTo(map);
 
-        function updateEventTable(filteredEvents: CampusEvent[]): void {
+    // Convert 2026-12-10 into December 10, 2026
+    function formatDate(date: string): string {
+        const parsedDate = new Date(`${date}T00:00:00`);
+
+        return parsedDate.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+    }
+
+    // Convert 19:00 into 7:00 PM
+    function formatTime(time: string): string {
+        const [hours, minutes] = time.split(":").map(Number);
+
+        const date = new Date();
+        date.setHours(hours, minutes, 0, 0);
+
+        return date.toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+        });
+    }
+
+    function updateEventTable(filteredEvents: CampusEvent[]): void {
         const tableBody = document.getElementById("event-table-body");
 
         if (!tableBody) {
@@ -53,8 +78,8 @@ if (mapElement) {
             const values = [
                 event.title,
                 event.category,
-                event.date,
-                event.time,
+                formatDate(event.date),
+                formatTime(event.time),
                 event.location.name,
                 event.club ?? "—"
             ];
@@ -121,45 +146,39 @@ if (mapElement) {
             actionsCell.appendChild(favoriteButton);
             actionsCell.appendChild(document.createTextNode(" "));
             actionsCell.appendChild(rsvpButton);
-    }
+    } else if (userRole === "ADMIN") {
+        // edit button
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = " ✎ ";
+        editButton.className = "btn btn-outline-primary btn-sm";
 
-            else if(userRole === "ADMIN"){
-                // edit button
-                const editButton = document.createElement("button");
-                editButton.type = "button";
-                editButton.textContent = " ✎ ";
-                editButton.className = "btn btn-outline-primary btn-sm";
+        editButton.addEventListener("click", () => {
+            window.location.href = `/events/${event.id}/edit`;});
 
-                editButton.addEventListener("click", () => {
-                    window.location.href = `/events/${event.id}/edit`;});
+        // delete button
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "X";
+        deleteButton.className = "btn btn-outline-danger btn-sm";
 
-                // delete button
-                const deleteButton = document.createElement("button");
-                deleteButton.type = "button";
-                deleteButton.textContent = "X";
-                deleteButton.className = "btn btn-outline-danger btn-sm";
+        deleteButton.addEventListener("click", async () => {
+            const response = await fetch(`/events/${event.id}/delete`, { method: "POST" });
 
-                deleteButton.addEventListener("click", async () => {
-                const response = await fetch(`/events/${event.id}/delete`, {
-                    method: "POST"
-                }
-                );
-
-                if (!response.ok) { throw new Error(`Delete failed: ${response.status}`);}
-
-                window.location.reload();
-
-});
-
-                actionsCell.appendChild(editButton);
-                actionsCell.appendChild(document.createTextNode(" "));
-                actionsCell.appendChild(deleteButton);
-
-                
+            if (!response.ok) { 
+                throw new Error(`Delete failed: ${response.status}`); 
             }
 
-            row.appendChild(actionsCell);
-            tableBody.appendChild(row);
+            window.location.reload();
+        });
+
+        actionsCell.appendChild(editButton);
+        actionsCell.appendChild(document.createTextNode(" "));
+        actionsCell.appendChild(deleteButton);
+    }
+
+        row.appendChild(actionsCell);
+        tableBody.appendChild(row);
         });
     }
 
@@ -174,6 +193,11 @@ if (mapElement) {
             searchInput.value,
             categoryInput.value,
             dateInput.value as DateRange
+        );
+
+        // Sort filtered events by date (earliest first)
+        filteredEvents.sort((a, b) =>
+            a.date.localeCompare(b.date)
         );
 
         updateEventTable(filteredEvents);
