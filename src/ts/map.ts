@@ -290,7 +290,8 @@ if (mapElement) {
 
         // Sort filtered events by date (earliest first)
         filteredEvents.sort((a, b) =>
-            a.date.localeCompare(b.date)
+            a.date.localeCompare(b.date) ||
+            a.time.localeCompare(b.time)
         );
 
         updateEventTable(filteredEvents);

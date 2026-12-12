@@ -232,7 +232,16 @@ def post_edit_event(id: int):
 @app.get('/favorites')
 @role_required(UserRole.STUDENT)
 def favorites_page():
-    return render_template('favorites.html')
+    query: Select[tuple[Event]] = (
+        db.select(Event)
+        .join(Favorite)
+        .where(Favorite.account_username == current_user.username)
+        .order_by(Event.date, Event.time)
+    )
+
+    favorites = db.session.scalars(query).all()
+
+    return render_template('favorites.html', favorites=favorites)
 
 @app.post("/favorites/<int:event_id>")
 @role_required(UserRole.STUDENT)
@@ -271,7 +280,6 @@ def add_favorite(event_id: int):
         return jsonify({
             "error": "Could not favorite event"
         }), 500
-
 
     
 @app.get('/rsvp')

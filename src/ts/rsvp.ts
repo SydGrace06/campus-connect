@@ -1,6 +1,31 @@
 import { StudentRSVPsSchema } from "./schemas/rsvp_schemas.js";
 import type { StudentRSVPs } from "./schemas/rsvp_schemas.js";
 
+// Convert 2027-01-14 into January 14, 2027
+function formatDate(date: string): string {
+    const parsedDate = new Date(`${date}T00:00:00`);
+
+    return parsedDate.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+    });
+}
+
+// Convert 20:00 into 8:00 PM
+function formatTime(time: string): string {
+    const [hours, minutes] = time.split(":").map(Number);
+
+    const date = new Date();
+    date.setHours(hours, minutes, 0, 0);
+
+    return date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+    });
+}
+
 async function loadRSVPTable(): Promise<void> {
 
     const rsvpList = document.getElementById("rsvp-list");
@@ -56,8 +81,8 @@ async function loadRSVPTable(): Promise<void> {
                 const values = [
                     event.title,
                     event.category,
-                    event.date,
-                    event.time,
+                    formatDate(event.date),
+                    formatTime(event.time),
                     event.location
                 ];
 
