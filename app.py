@@ -232,9 +232,7 @@ def post_edit_event(id: int):
 @app.get('/favorites')
 @role_required(UserRole.STUDENT)
 def favorites_page():
-    query: Select[tuple[Event]] = db.select(Event).join(Favorite).where(Favorite.account_username == current_user.username)
-    favorites = db.session.scalars(query).all()
-    return render_template('favorites.html', favorites=favorites)
+    return render_template('favorites.html')
 
 @app.post("/favorites/<int:event_id>")
 @role_required(UserRole.STUDENT)
@@ -279,16 +277,7 @@ def add_favorite(event_id: int):
 @app.get('/rsvp')
 @role_required(UserRole.STUDENT)
 def my_rsvps_page():
-    query: Select[tuple[Event]] = (
-        db.select(Event)
-        .join(Registration)
-        .where(Registration.account_username == current_user.username)
-        .order_by(Event.date, Event.time)
-    )
-
-    rsvps = db.session.scalars(query).all()
-
-    return render_template("rsvp.html", rsvps=rsvps)
+    return render_template("rsvp.html")
 
 @app.get('/rsvp/all')
 @role_required(UserRole.ADMIN)
@@ -364,16 +353,6 @@ def get_location_options() -> list[tuple[int, str]]:
     query: Select[tuple[CampusLocation]] = db.select(CampusLocation).order_by(CampusLocation.name)
     locations: list[tuple[int, str]] = [(location.id, location.name) for location in db.session.scalars(query).all()]
     return locations    
-
-
-#@app.route('/api/events')
-
-#@app.get('/events/')
-#def get_events():
-#     query: Select[tuple[Event]] = db.select(Event)
-#     events: Sequence[Event] = db.session.scalars(query).all()
-#     return render_template('events.html', events=events)
-
 
 if __name__ == "__main__":
     app.run(debug=True)
