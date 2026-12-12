@@ -5,6 +5,8 @@
 
 // Events will be loaded from the Flask API
 let events: CampusEvent[] = [];
+let myRsvpEventIds = new Set<number>(); // persist RSVP
+let myFavoriteEventIds = new Set<number>(); // persist favorites
 
 const userRole = document.body.dataset.userRole;
 const mapElement = document.getElementById("map");
@@ -45,6 +47,54 @@ if (mapElement) {
             minute: "2-digit",
             hour12: true
         });
+    }
+
+    async function loadMyRsvps(): Promise<void> {
+        if (userRole !== "STUDENT") {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/my-rsvps");
+
+            if (!response.ok) {
+                throw new Error(`Failed to load RSVPs: ${response.status}`);
+            }
+
+            const myRsvps = await response.json();
+
+            myRsvpEventIds = new Set(
+                myRsvps.map((rsvp: { id: number }) => rsvp.id)
+            );
+
+        } catch (error) {
+            console.error("Error loading my RSVPs:", error);
+        }
+    }
+
+    async function loadMyFavorites(): Promise<void> {
+        if (userRole !== "STUDENT") {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/my-favorites");
+
+            if (!response.ok) {
+                throw new Error(
+                    `Failed to load favorites: ${response.status}`
+                );
+            }
+
+            const myFavorites = await response.json();
+
+            myFavoriteEventIds = new Set(
+                myFavorites.map((favorite: { id: number }) => favorite.id)
+            );
+
+        } catch (error) {
+            console.error("Error loading favorites:", error);
+        }
     }
 
     function updateEventTable(filteredEvents: CampusEvent[]): void {
@@ -94,58 +144,101 @@ if (mapElement) {
             const actionsCell = document.createElement("td");
 
             if(userRole === "STUDENT"){
-            // Favorite club button
+            // Favorite button
             const favoriteButton = document.createElement("button");
             favoriteButton.type = "button";
-            favoriteButton.textContent = " ☆ ";
-            favoriteButton.className = "btn btn-outline-primary btn-sm";
+
+            const eventId = event.id;
+
+            function updateFavoriteButton(isFavorited: boolean): void {
+                if (isFavorited) {
+                    favoriteButton.textContent = " ★ ";
+                    favoriteButton.className = "btn btn-primary btn-sm";
+                } else {
+                    favoriteButton.textContent = " ☆ ";
+                    favoriteButton.className = "btn btn-outline-primary btn-sm";
+                }
+            }
+
+            updateFavoriteButton(
+                eventId !== undefined && myFavoriteEventIds.has(eventId)
+            );
 
             favoriteButton.addEventListener("click", async () => {
-                    const response = await fetch(`/favorites/${event.id}`,
-                        {
-                            method: "POST"
-                        }
-                    );
-                    if(!response.ok){
-                        throw new Error(`Favorite failed: ${response.status}`);
+                if (eventId === undefined) return;
+
+                const isFavorited = myFavoriteEventIds.has(eventId);
+
+                try {
+                    const response = await fetch(`/favorites/${eventId}`, {
+                        method: isFavorited ? "DELETE" : "POST"
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Favorite request failed: ${response.status}`);
                     }
 
-                    favoriteButton.textContent = "★";
-                    favoriteButton.classList.remove("btn-outline-primary");
-                    favoriteButton.classList.add("btn-primary");
-            }
-        )
-            // Disable favorite if the event has no club
-            if (!event.club) {
-                favoriteButton.disabled = true;
-                favoriteButton.title = "This event has no associated club";
-            }
+                    if (isFavorited) {
+                        myFavoriteEventIds.delete(eventId);
+                        updateFavoriteButton(false);
+                    } else {
+                        myFavoriteEventIds.add(eventId);
+                        updateFavoriteButton(true);
+                    }
+
+                } catch (error) {
+                    console.error("Error updating favorite:", error);
+                }
+            });
 
             // RSVP button
             const rsvpButton = document.createElement("button");
             rsvpButton.type = "button";
-            rsvpButton.textContent = "RSVP";
-            rsvpButton.className = "btn btn-outline-success btn-sm";
+
+            // Update the button's appearance based on RSVP status
+            function updateRsvpButton(isRsvped: boolean): void {
+                if (isRsvped) {
+                    rsvpButton.textContent = "Cancel RSVP";
+                    rsvpButton.className = "btn btn-danger btn-sm";
+                } else {
+                    rsvpButton.textContent = "RSVP";
+                    rsvpButton.className = "btn btn-outline-success btn-sm";
+                }
+            }
+
+            // Set the initial button appearance
+            updateRsvpButton( eventId !== undefined && myRsvpEventIds.has(eventId) );
 
             rsvpButton.addEventListener("click", async () => {
-                    const response = await fetch(`/rsvp/${event.id}`,
-                        {
-                            method: "POST"
-                        }
-                    );
-                    if(!response.ok){
-                        throw new Error(`RSVP failed: ${response.status}`);
+                if (eventId === undefined) { return; }
+
+                const isRsvped = myRsvpEventIds.has(eventId);
+
+                try {
+                    const response = await fetch(`/rsvp/${eventId}`, {
+                        method: isRsvped ? "DELETE" : "POST"
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`RSVP request failed: ${response.status}`);
                     }
 
-                    rsvpButton.textContent = "RSVP";
-                    rsvpButton.classList.remove("btn-outline-success");
-                    rsvpButton.classList.add("btn-success");
-            }
-        )
+                    if (isRsvped) {
+                        myRsvpEventIds.delete(eventId);
+                        updateRsvpButton(false);
+                    } else {
+                        myRsvpEventIds.add(eventId);
+                        updateRsvpButton(true);
+                    }
+
+                } catch (error) {
+                    console.error("Error updating RSVP:", error);
+                }
+            });
 
             actionsCell.appendChild(favoriteButton);
             actionsCell.appendChild(document.createTextNode(" "));
-            actionsCell.appendChild(rsvpButton);
+            actionsCell.appendChild(rsvpButton);  
     } else if (userRole === "ADMIN") {
         // edit button
         const editButton = document.createElement("button");
@@ -177,8 +270,8 @@ if (mapElement) {
         actionsCell.appendChild(deleteButton);
     }
 
-        row.appendChild(actionsCell);
-        tableBody.appendChild(row);
+            row.appendChild(actionsCell);
+            tableBody.appendChild(row);
         });
     }
 
@@ -197,7 +290,8 @@ if (mapElement) {
 
         // Sort filtered events by date (earliest first)
         filteredEvents.sort((a, b) =>
-            a.date.localeCompare(b.date)
+            a.date.localeCompare(b.date) ||
+            a.time.localeCompare(b.time)
         );
 
         updateEventTable(filteredEvents);
@@ -231,6 +325,9 @@ if (mapElement) {
             }
 
             events = await response.json();
+
+            await loadMyRsvps();
+            await loadMyFavorites();
 
             updateMapMarkers();
 

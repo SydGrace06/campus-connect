@@ -11,7 +11,7 @@
             ⇐
         </a>
     </div>
-    
+
     <h2>My Favorite Events</h2>
 
     <p>
@@ -20,33 +20,32 @@
     </p>
 
     <div id="favorites-list">
-    {% if favorites %}
-        <ul class="list-group">
+        {% if favorites %}
+            <ul class="list-group">
 
-        {% for event in favorites %}
-            <li class="list-group-item">
-                <h5>{{ event.title }}</h5>
-                <p class="mb-1">
-                    {{ event.category.value }}
-                </p>
-                <p class="mb-1">
-                    {{ event.location.name }}
-                </p>
-                <small>
-                    {{ event.date }} at {{ event.time }}
-                </small>
-            </li>
-            {% endfor %}
+                {% for event in favorites %}
+                    <li class="list-group-item">
+                        <h5>{{ event.title }}</h5>
+                        <p class="mb-1">
+                            {{ event.category.value }}
+                        </p>
+                        <p class="mb-1">
+                            {{ event.location.name }}
+                        </p>
+                        <small>
+                            {{ event.date.strftime('%B %d, %Y') }}
+                            at
+                            {{ event.time.strftime('%I:%M %p').lstrip('0') }}
+                        </small>
+                    </li>
+                {% endfor %}
+
             </ul>
-    {% else %}
-        <p>No favorites found.</p>
-        
+        {% else %}
+            <p>No favorites found.</p>
         {% endif %}
     </div>
+
 </section>
 
-{% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/favorites.js') }}"></script>
 {% endblock %}

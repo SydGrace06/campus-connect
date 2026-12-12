@@ -1,17 +1,12 @@
 from __future__ import annotations
 
 from datetime import date, time
-from flask import Flask, request, session
-from flask import redirect, url_for, render_template, flash
+from flask import Flask
+from flask import redirect, url_for, render_template, flash, jsonify
 from routes.events import register_event_routes
 
-from flask_sqlalchemy import SQLAlchemy
-from flask_wtf import FlaskForm
-from sqlalchemy import Enum as SQLEnum, Select, Integer, String, CheckConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Enum as SQLEnum, Select
 from sqlalchemy.exc import IntegrityError
-from wtforms.fields import StringField, SubmitField, SelectField, IntegerField
-from wtforms.validators import InputRequired, NumberRange, Length
 
 from collections.abc import Sequence
 from pathlib import Path
@@ -23,14 +18,10 @@ from extensions import login_manager, db
 from forms import AddEventForm
 from models import UserRole
 
-from models import Club, Event, CampusLocation, OrgType, EventCategory, Favorite, Registration
+from models import Club, Event, CampusLocation, EventCategory, Favorite, Registration
 from seed_locations import CAMPUS_LOCATIONS
 from seed_clubs import CAMPUS_CLUBS
 from seed_events import CAMPUS_EVENTS
-
-# update for our forms:
-# from forms import AuthorForm, BookForm
-# from models import db, Author, Book
 
 # identify the full path to the database file
 scriptdir: Path = Path(__file__).resolve().parent
@@ -104,6 +95,10 @@ app.register_blueprint(auth)
 # Register event routes
 from routes.events import register_event_routes
 register_event_routes(app)
+
+# Register favorite routes
+from routes.favorites import register_favorite_routes
+register_favorite_routes(app)
 
 @app.route("/")
 @login_required
@@ -237,44 +232,58 @@ def post_edit_event(id: int):
 @app.get('/favorites')
 @role_required(UserRole.STUDENT)
 def favorites_page():
-    query: Select[tuple[Event]] = db.select(Event).join(Favorite).where(Favorite.account_username == current_user.username)
+    query: Select[tuple[Event]] = (
+        db.select(Event)
+        .join(Favorite)
+        .where(Favorite.account_username == current_user.username)
+        .order_by(Event.date, Event.time)
+    )
+
     favorites = db.session.scalars(query).all()
+
     return render_template('favorites.html', favorites=favorites)
 
 @app.post("/favorites/<int:event_id>")
 @role_required(UserRole.STUDENT)
 def add_favorite(event_id: int):
-    query: Select[tuple[Event]] = db.select(Event).where(Event.id == event_id)
-    event: Event | None = db.session.scalar(query)
-    
-    if event is None:
-        flash("Event not found.", category="error")
-        return redirect(url_for("home"))
+    event = db.session.get(Event, event_id)
 
-    existing_favorite: Favorite | None = db.session.scalar(
-        db.select(Favorite).where(Favorite.account_username == current_user.username,
-                                  Favorite.event_id == event_id)
+    if event is None:
+        return jsonify({"error": "Event not found"}), 404
+
+    existing_favorite = db.session.scalar(
+        db.select(Favorite).where(
+            Favorite.account_username == current_user.username,
+            Favorite.event_id == event_id
+        )
     )
 
     if existing_favorite is not None:
-        flash("Event already favorited")
-        return redirect(url_for("favorites_page"))
-    
-    favorite = Favorite(account_username=current_user.username, event_id=event_id)
+        return jsonify({"error": "Event already favorited"}), 409
+
+    favorite = Favorite(
+        account_username=current_user.username,
+        event_id=event_id
+    )
 
     try:
         db.session.add(favorite)
         db.session.commit()
-        flash("Event favorited!", category="success")
-        return redirect(url_for("favorites_page"))
+
+        return jsonify({
+            "message": "Event favorited successfully"
+        }), 201
+
     except IntegrityError:
         db.session.rollback()
-        flash("Could not favorite event.", category="error")
-        return redirect(url_for("home"))
 
+        return jsonify({
+            "error": "Could not favorite event"
+        }), 500
 
     
 @app.get('/rsvp')
+@role_required(UserRole.STUDENT)
 def my_rsvps_page():
     return render_template("rsvp.html")
 
@@ -313,6 +322,28 @@ def add_rsvp(event_id: int):
         db.session.rollback()
         flash("Could not RSVP to event.", category="error")
         return redirect(url_for("home"))
+
+@app.route("/rsvp/<int:event_id>", methods=["DELETE"])
+@role_required(UserRole.STUDENT)
+def cancel_rsvp(event_id: int):
+    existing_rsvp = db.session.scalar(
+        db.select(Registration).where(
+            Registration.account_username == current_user.username,
+            Registration.event_id == event_id
+        )
+    )
+
+    if existing_rsvp is None:
+        return jsonify({"error": "RSVP not found"}), 404
+
+    try:
+        db.session.delete(existing_rsvp)
+        db.session.commit()
+        return jsonify({"message": "RSVP cancelled successfully"}), 200
+
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Could not cancel RSVP"}), 500
     
 # ==============================================================================
 # Helper Functions
@@ -322,16 +353,6 @@ def get_location_options() -> list[tuple[int, str]]:
     query: Select[tuple[CampusLocation]] = db.select(CampusLocation).order_by(CampusLocation.name)
     locations: list[tuple[int, str]] = [(location.id, location.name) for location in db.session.scalars(query).all()]
     return locations    
-
-
-#@app.route('/api/events')
-
-#@app.get('/events/')
-#def get_events():
-#     query: Select[tuple[Event]] = db.select(Event)
-#     events: Sequence[Event] = db.session.scalars(query).all()
-#     return render_template('events.html', events=events)
-
 
 if __name__ == "__main__":
     app.run(debug=True)
