@@ -290,15 +290,7 @@ def my_rsvps_page():
 @app.get('/rsvp/all')
 @role_required(UserRole.ADMIN)
 def all_rsvps_page():
-    query = (
-        db.select(Event, Registration)
-        .join(Registration, Registration.event_id == Event.id)
-        .order_by(Event.date, Event.time)
-    )
-
-    rsvps = db.session.execute(query).all()
-
-    return render_template("rsvp_admin.html", rsvps=rsvps)
+    return render_template("rsvp_admin.html")
 
 @app.post("/rsvp/<int:event_id>")
 @role_required(UserRole.STUDENT)
