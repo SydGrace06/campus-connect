@@ -81,11 +81,16 @@ if (mapElement) {
             const response = await fetch("/api/my-favorites");
 
             if (!response.ok) {
-                throw new Error(`Failed to load favorites: ${response.status}`);
+                throw new Error(
+                    `Failed to load favorites: ${response.status}`
+                );
             }
 
-            const favoriteIds: number[] = await response.json();
-            myFavoriteEventIds = new Set(favoriteIds);
+            const myFavorites = await response.json();
+
+            myFavoriteEventIds = new Set(
+                myFavorites.map((favorite: { id: number }) => favorite.id)
+            );
 
         } catch (error) {
             console.error("Error loading favorites:", error);
@@ -321,6 +326,7 @@ if (mapElement) {
             events = await response.json();
 
             await loadMyRsvps();
+            await loadMyFavorites();
 
             updateMapMarkers();
 

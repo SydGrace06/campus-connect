@@ -2,7 +2,7 @@
 from flask import jsonify
 from sqlalchemy.exc import IntegrityError
 
-from models import db, Favorite, UserRole
+from models import db, Favorite, UserRole, Event
 from flask_login import current_user
 from .permissions import role_required
 
@@ -12,13 +12,28 @@ def register_favorite_routes(app):
     @app.get("/api/my-favorites")
     @role_required(UserRole.STUDENT)
     def get_my_favorites():
-        favorite_event_ids = db.session.scalars(
-            db.select(Favorite.event_id).where(
-                Favorite.account_username == current_user.username
-            )
-        ).all()
+        results = db.session.execute(
+            db.select(Favorite)
+            .join(Event, Favorite.event_id == Event.id)
+            .where(Favorite.account_username == current_user.username)
+        ).scalars().all()
 
-        return jsonify(favorite_event_ids)
+        events = []
+
+        for favorite in results:
+            event = favorite.event
+            location = event.location
+
+            events.append({
+                "id": event.id,
+                "title": event.title,
+                "category": event.category.value,
+                "date": event.date.isoformat(),
+                "time": event.time.strftime("%H:%M"),
+                "location": location.name
+            })
+
+        return jsonify(events)
  
     @app.route("/favorites/<int:event_id>", methods=["DELETE"])
     @role_required(UserRole.STUDENT)

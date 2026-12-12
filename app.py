@@ -239,33 +239,40 @@ def favorites_page():
 @app.post("/favorites/<int:event_id>")
 @role_required(UserRole.STUDENT)
 def add_favorite(event_id: int):
-    query: Select[tuple[Event]] = db.select(Event).where(Event.id == event_id)
-    event: Event | None = db.session.scalar(query)
-    
-    if event is None:
-        flash("Event not found.", category="error")
-        return redirect(url_for("home"))
+    event = db.session.get(Event, event_id)
 
-    existing_favorite: Favorite | None = db.session.scalar(
-        db.select(Favorite).where(Favorite.account_username == current_user.username,
-                                  Favorite.event_id == event_id)
+    if event is None:
+        return jsonify({"error": "Event not found"}), 404
+
+    existing_favorite = db.session.scalar(
+        db.select(Favorite).where(
+            Favorite.account_username == current_user.username,
+            Favorite.event_id == event_id
+        )
     )
 
     if existing_favorite is not None:
-        flash("Event already favorited")
-        return redirect(url_for("favorites_page"))
-    
-    favorite = Favorite(account_username=current_user.username, event_id=event_id)
+        return jsonify({"error": "Event already favorited"}), 409
+
+    favorite = Favorite(
+        account_username=current_user.username,
+        event_id=event_id
+    )
 
     try:
         db.session.add(favorite)
         db.session.commit()
-        flash("Event favorited!", category="success")
-        return redirect(url_for("favorites_page"))
+
+        return jsonify({
+            "message": "Event favorited successfully"
+        }), 201
+
     except IntegrityError:
         db.session.rollback()
-        flash("Could not favorite event.", category="error")
-        return redirect(url_for("home"))
+
+        return jsonify({
+            "error": "Could not favorite event"
+        }), 500
 
 
     
