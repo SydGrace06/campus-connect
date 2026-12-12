@@ -6,6 +6,7 @@
 // Events will be loaded from the Flask API
 let events: CampusEvent[] = [];
 let myRsvpEventIds = new Set<number>(); // persist RSVP
+let myFavoriteEventIds = new Set<number>(); // persist favorites
 
 const userRole = document.body.dataset.userRole;
 const mapElement = document.getElementById("map");
@@ -71,6 +72,26 @@ if (mapElement) {
         }
     }
 
+    async function loadMyFavorites(): Promise<void> {
+        if (userRole !== "STUDENT") {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/my-favorites");
+
+            if (!response.ok) {
+                throw new Error(`Failed to load favorites: ${response.status}`);
+            }
+
+            const favoriteIds: number[] = await response.json();
+            myFavoriteEventIds = new Set(favoriteIds);
+
+        } catch (error) {
+            console.error("Error loading favorites:", error);
+        }
+    }
+
     function updateEventTable(filteredEvents: CampusEvent[]): void {
         const tableBody = document.getElementById("event-table-body");
 
@@ -118,42 +139,56 @@ if (mapElement) {
             const actionsCell = document.createElement("td");
 
             if(userRole === "STUDENT"){
-            // Favorite club button
+            // Favorite button
             const favoriteButton = document.createElement("button");
             favoriteButton.type = "button";
-            favoriteButton.textContent = " ☆ ";
-            favoriteButton.className = "btn btn-outline-primary btn-sm";
+
+            const eventId = event.id;
+
+            function updateFavoriteButton(isFavorited: boolean): void {
+                if (isFavorited) {
+                    favoriteButton.textContent = " ★ ";
+                    favoriteButton.className = "btn btn-primary btn-sm";
+                } else {
+                    favoriteButton.textContent = " ☆ ";
+                    favoriteButton.className = "btn btn-outline-primary btn-sm";
+                }
+            }
+
+            updateFavoriteButton(
+                eventId !== undefined && myFavoriteEventIds.has(eventId)
+            );
 
             favoriteButton.addEventListener("click", async () => {
+                if (eventId === undefined) return;
+
+                const isFavorited = myFavoriteEventIds.has(eventId);
+
                 try {
-                    const response = await fetch(`/favorites/${event.id}`, {
-                        method: "POST"
+                    const response = await fetch(`/favorites/${eventId}`, {
+                        method: isFavorited ? "DELETE" : "POST"
                     });
 
                     if (!response.ok) {
-                        throw new Error(`Favorite failed: ${response.status}`);
+                        throw new Error(`Favorite request failed: ${response.status}`);
                     }
 
-                    favoriteButton.textContent = "★";
-                    favoriteButton.classList.remove("btn-outline-primary");
-                    favoriteButton.classList.add("btn-primary");
+                    if (isFavorited) {
+                        myFavoriteEventIds.delete(eventId);
+                        updateFavoriteButton(false);
+                    } else {
+                        myFavoriteEventIds.add(eventId);
+                        updateFavoriteButton(true);
+                    }
 
                 } catch (error) {
-                    console.error("Error favoriting event:", error);
+                    console.error("Error updating favorite:", error);
                 }
             });
-
-            // Disable favorite if the event has no club
-            if (!event.club) {
-                favoriteButton.disabled = true;
-                favoriteButton.title = "This event has no associated club";
-            }
 
             // RSVP button
             const rsvpButton = document.createElement("button");
             rsvpButton.type = "button";
-
-            const eventId = event.id;
 
             // Update the button's appearance based on RSVP status
             function updateRsvpButton(isRsvped: boolean): void {

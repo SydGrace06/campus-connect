@@ -96,6 +96,10 @@ app.register_blueprint(auth)
 from routes.events import register_event_routes
 register_event_routes(app)
 
+# Register favorite routes
+from routes.favorites import register_favorite_routes
+register_favorite_routes(app)
+
 @app.route("/")
 @login_required
 def home():
