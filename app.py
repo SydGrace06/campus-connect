@@ -308,7 +308,7 @@ def add_rsvp(event_id: int):
     )
 
     if existing_rsvp is not None:
-        flash("Already RSVPed for Event")
+        flash("Already RSVPed for Event", category="error")
         return redirect(url_for("my_rsvps_page"))
     
     rsvp = Registration(account_username=current_user.username, event_id=event_id)

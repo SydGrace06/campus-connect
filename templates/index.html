@@ -8,6 +8,16 @@
     <p>Find club meetings, social activities, academic events, and more.</p>
 </section>
 
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-warning">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
 <section class="event-filters">
     <h2>Find Events</h2>
 
