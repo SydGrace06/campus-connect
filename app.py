@@ -112,6 +112,7 @@ def home():
 def get_add_event_form():
     form: AddEventForm = AddEventForm()
     form.location.choices = get_location_options()
+    form.club.choices = get_club_options()
     return render_template('add_event_form.html', form=form)
 
 @app.post('/events/')
@@ -119,6 +120,7 @@ def get_add_event_form():
 def post_new_event():
     form: AddEventForm = AddEventForm()
     form.location.choices = get_location_options()
+    form.club.choices = get_club_options()
     if form.validate():
         title: str = form.title.data
         category: EventCategory = form.category.data
@@ -126,8 +128,10 @@ def post_new_event():
         time: time = form.time.data
         location_id = int(form.location.data)
         location = db.session.get(CampusLocation, location_id)
+        club_id = int(form.club.data)
+        club = db.session.get(Club, club_id)
 
-        new_event: Event = Event(title=title, category=category, date=date, time=time, location=location)
+        new_event: Event = Event(title=title, category=category, date=date, time=time, location=location, club=club)
 
         try:
             db.session.add(new_event)             
@@ -190,8 +194,10 @@ def get_edit_event_form(id: int):
 
     form: EditEventForm = EditEventForm(obj=event)
     form.location.choices = get_location_options()
+    form.club.choices = get_club_options()
     form.category.data = event.category.name
     form.location.data = str(event.locationId)
+    form.club.data = str(event.club_id)
 
     return render_template("edit_event_form.html", form=form, event=event)
 
@@ -211,6 +217,7 @@ def post_edit_event(id: int):
 
     form: EditEventForm = EditEventForm()
     form.location.choices = get_location_options()
+    form.club.choices = get_club_options()
 
     if form.validate():
         event.title = form.title.data
@@ -219,6 +226,8 @@ def post_edit_event(id: int):
         event.time = form.time.data
         location_id = int(form.location.data)
         event.location = db.session.get(CampusLocation, location_id)
+        club_id = int(form.club.data)
+        event.club = db.session.get(Club, club_id)
 
         db.session.commit()
 
@@ -355,6 +364,11 @@ def get_location_options() -> list[tuple[int, str]]:
     query: Select[tuple[CampusLocation]] = db.select(CampusLocation).order_by(CampusLocation.name)
     locations: list[tuple[int, str]] = [(location.id, location.name) for location in db.session.scalars(query).all()]
     return locations    
+
+def get_club_options() -> list[tuple[int, str]]:
+    query: Select[tuple[Club]] = db.select(Club).order_by(Club.club_name)
+    clubs: list[tuple[int, str]] = [(club.id, club.club_name) for club in db.session.scalars(query).all()]
+    return clubs
 
 if __name__ == "__main__":
     app.run(debug=True)
