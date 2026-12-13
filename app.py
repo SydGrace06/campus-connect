@@ -190,6 +190,8 @@ def get_edit_event_form(id: int):
 
     form: EditEventForm = EditEventForm(obj=event)
     form.location.choices = get_location_options()
+    form.category.data = event.category.name
+    form.location.data = str(event.locationId)
 
     return render_template("edit_event_form.html", form=form, event=event)
 
