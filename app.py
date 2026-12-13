@@ -15,7 +15,7 @@ from enum import Enum
 from routes.permissions import role_required
 from flask_login import login_required, current_user
 from extensions import login_manager, db
-from forms import AddEventForm
+from forms import AddEventForm, EditEventForm
 from models import UserRole
 
 from models import Club, Event, CampusLocation, EventCategory, Favorite, Registration
@@ -188,7 +188,7 @@ def get_edit_event_form(id: int):
         flash("Event not found.", category="error")
         return redirect(url_for("home"))
 
-    form: AddEventForm = AddEventForm(obj=event)
+    form: EditEventForm = EditEventForm(obj=event)
     form.location.choices = get_location_options()
 
     return render_template("edit_event_form.html", form=form, event=event)
@@ -207,7 +207,7 @@ def post_edit_event(id: int):
         flash("Event not found.", category="error")
         return redirect(url_for("home"))
 
-    form: AddEventForm = AddEventForm()
+    form: EditEventForm = EditEventForm()
     form.location.choices = get_location_options()
 
     if form.validate():
@@ -226,7 +226,7 @@ def post_edit_event(id: int):
     for field_name, error_messages in form.errors.items():
         for error_msg in error_messages:
             flash(f"{field_name}: {error_msg}", category="error")
-            return render_template('edit_event_form.html', form=form), 422        
+            return render_template('edit_event_form.html', form=form, event=event), 422        
 
 
 @app.get('/favorites')
