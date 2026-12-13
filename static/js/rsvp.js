@@ -1,4 +1,4 @@
-import { StudentRSVPsSchema } from "./schemas/rsvp_schemas";
+import { StudentRSVPsSchema } from "./schemas/rsvp_schemas.js";
 async function loadRSVPTable() {
     const rsvpList = document.getElementById("rsvp-list");
     if (!(rsvpList instanceof HTMLDivElement)) {
@@ -53,6 +53,4 @@ async function loadRSVPTable() {
         rsvpList.textContent = "Unable to load your RSVPs.";
     }
 }
-document.addEventListener("DOMContentLoaded", () => {
-    loadRSVPTable();
-});
+loadRSVPTable();

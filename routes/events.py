@@ -88,6 +88,7 @@ def register_event_routes(app):
         results = db.session.execute(
             db.select(Registration).join(Event, Registration.event_id == Event.id)
             .where(Registration.account_username == current_user.username)
+            .order_by(Event.date, Event.time)
         ).scalars().all()
 
         events = []

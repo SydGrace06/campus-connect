@@ -78,15 +78,20 @@ if (mapElement) {
                 favoriteButton.textContent = " ☆ ";
                 favoriteButton.className = "btn btn-outline-primary btn-sm";
                 favoriteButton.addEventListener("click", async () => {
-                    const response = await fetch(`/favorites/${event.id}`, {
-                        method: "POST"
-                    });
-                    if (!response.ok) {
-                        throw new Error(`Favorite failed: ${response.status}`);
+                    try {
+                        const response = await fetch(`/favorites/${event.id}`, {
+                            method: "POST"
+                        });
+                        if (!response.ok) {
+                            throw new Error(`Favorite failed: ${response.status}`);
+                        }
+                        favoriteButton.textContent = "★";
+                        favoriteButton.classList.remove("btn-outline-primary");
+                        favoriteButton.classList.add("btn-primary");
                     }
-                    favoriteButton.textContent = "★";
-                    favoriteButton.classList.remove("btn-outline-primary");
-                    favoriteButton.classList.add("btn-primary");
+                    catch (error) {
+                        console.error("Error favoriting event:", error);
+                    }
                 });
                 // Disable favorite if the event has no club
                 if (!event.club) {
@@ -99,15 +104,21 @@ if (mapElement) {
                 rsvpButton.textContent = "RSVP";
                 rsvpButton.className = "btn btn-outline-success btn-sm";
                 rsvpButton.addEventListener("click", async () => {
-                    const response = await fetch(`/rsvp/${event.id}`, {
-                        method: "POST"
-                    });
-                    if (!response.ok) {
-                        throw new Error(`RSVP failed: ${response.status}`);
+                    try {
+                        const response = await fetch(`/rsvp/${event.id}`, {
+                            method: "POST"
+                        });
+                        if (!response.ok) {
+                            throw new Error(`RSVP failed: ${response.status}`);
+                        }
+                        rsvpButton.textContent = "RSVP'd";
+                        rsvpButton.disabled = true;
+                        rsvpButton.classList.remove("btn-outline-success");
+                        rsvpButton.classList.add("btn-success");
                     }
-                    rsvpButton.textContent = "RSVP";
-                    rsvpButton.classList.remove("btn-outline-success");
-                    rsvpButton.classList.add("btn-success");
+                    catch (error) {
+                        console.error("Error submitting RSVP:", error);
+                    }
                 });
                 actionsCell.appendChild(favoriteButton);
                 actionsCell.appendChild(document.createTextNode(" "));
