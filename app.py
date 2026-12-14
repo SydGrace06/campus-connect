@@ -15,7 +15,7 @@ from enum import Enum
 from routes.permissions import role_required
 from flask_login import login_required, current_user
 from extensions import login_manager, db
-from forms import AddEventForm
+from forms import AddEventForm, EditEventForm
 from models import UserRole
 
 from models import Club, Event, CampusLocation, EventCategory, Favorite, Registration
@@ -112,6 +112,7 @@ def home():
 def get_add_event_form():
     form: AddEventForm = AddEventForm()
     form.location.choices = get_location_options()
+    form.club.choices = get_club_options()
     return render_template('add_event_form.html', form=form)
 
 @app.post('/events/')
@@ -119,6 +120,7 @@ def get_add_event_form():
 def post_new_event():
     form: AddEventForm = AddEventForm()
     form.location.choices = get_location_options()
+    form.club.choices = get_club_options()
     if form.validate():
         title: str = form.title.data
         category: EventCategory = form.category.data
@@ -126,8 +128,10 @@ def post_new_event():
         time: time = form.time.data
         location_id = int(form.location.data)
         location = db.session.get(CampusLocation, location_id)
+        club_id = int(form.club.data)
+        club = db.session.get(Club, club_id)
 
-        new_event: Event = Event(title=title, category=category, date=date, time=time, location=location)
+        new_event: Event = Event(title=title, category=category, date=date, time=time, location=location, club=club)
 
         try:
             db.session.add(new_event)             
@@ -188,8 +192,12 @@ def get_edit_event_form(id: int):
         flash("Event not found.", category="error")
         return redirect(url_for("home"))
 
-    form: AddEventForm = AddEventForm(obj=event)
+    form: EditEventForm = EditEventForm(obj=event)
     form.location.choices = get_location_options()
+    form.club.choices = get_club_options()
+    form.category.data = event.category.name
+    form.location.data = str(event.locationId)
+    form.club.data = str(event.club_id)
 
     return render_template("edit_event_form.html", form=form, event=event)
 
@@ -207,8 +215,9 @@ def post_edit_event(id: int):
         flash("Event not found.", category="error")
         return redirect(url_for("home"))
 
-    form: AddEventForm = AddEventForm()
+    form: EditEventForm = EditEventForm()
     form.location.choices = get_location_options()
+    form.club.choices = get_club_options()
 
     if form.validate():
         event.title = form.title.data
@@ -217,6 +226,8 @@ def post_edit_event(id: int):
         event.time = form.time.data
         location_id = int(form.location.data)
         event.location = db.session.get(CampusLocation, location_id)
+        club_id = int(form.club.data)
+        event.club = db.session.get(Club, club_id)
 
         db.session.commit()
 
@@ -226,7 +237,7 @@ def post_edit_event(id: int):
     for field_name, error_messages in form.errors.items():
         for error_msg in error_messages:
             flash(f"{field_name}: {error_msg}", category="error")
-            return render_template('edit_event_form.html', form=form), 422        
+            return render_template('edit_event_form.html', form=form, event=event), 422        
 
 
 @app.get('/favorites')
@@ -308,7 +319,7 @@ def add_rsvp(event_id: int):
     )
 
     if existing_rsvp is not None:
-        flash("Already RSVPed for Event")
+        flash("Already RSVPed for Event", category="error")
         return redirect(url_for("my_rsvps_page"))
     
     rsvp = Registration(account_username=current_user.username, event_id=event_id)
@@ -353,6 +364,11 @@ def get_location_options() -> list[tuple[int, str]]:
     query: Select[tuple[CampusLocation]] = db.select(CampusLocation).order_by(CampusLocation.name)
     locations: list[tuple[int, str]] = [(location.id, location.name) for location in db.session.scalars(query).all()]
     return locations    
+
+def get_club_options() -> list[tuple[int, str]]:
+    query: Select[tuple[Club]] = db.select(Club).order_by(Club.club_name)
+    clubs: list[tuple[int, str]] = [(club.id, club.club_name) for club in db.session.scalars(query).all()]
+    return clubs
 
 if __name__ == "__main__":
     app.run(debug=True)

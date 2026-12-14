@@ -256,13 +256,17 @@ if (mapElement) {
         deleteButton.className = "btn btn-outline-danger btn-sm";
 
         deleteButton.addEventListener("click", async () => {
-            const response = await fetch(`/events/${event.id}/delete`, { method: "POST" });
+            const confirmation = confirm("Are you sure you want to delete this event?");
 
-            if (!response.ok) { 
-                throw new Error(`Delete failed: ${response.status}`); 
+            if(confirmation){
+                const response = await fetch(`/events/${event.id}/delete`, { method: "POST" });
+
+                if (!response.ok) { 
+                    throw new Error(`Delete failed: ${response.status}`); 
+                }
+
+                window.location.reload();
             }
-
-            window.location.reload();
         });
 
         actionsCell.appendChild(editButton);

@@ -53,6 +53,7 @@ class AddEventForm(FlaskForm):
     date = DateField("Date: ", format="%Y-%m-%d", validators=[InputRequired()])
     time = TimeField("Start Time: ", format="%H:%M", validators=[InputRequired(), startTimeValidator])
     location = SelectField("Location: ", choices=[], validators=[InputRequired()])
+    club = SelectField("Club: ", choices=[], validators=[InputRequired()])
     submit = SubmitField("Add Event")
 
 class EditEventForm(FlaskForm):
@@ -64,6 +65,7 @@ class EditEventForm(FlaskForm):
     date = DateField("Date: ", format="%Y-%m-%d", validators=[InputRequired()])
     time = TimeField("Start Time: ", format="%H:%M", validators=[InputRequired(), startTimeValidator])
     location = SelectField("Location: ", choices=[], validators=[InputRequired()])
+    club = SelectField("Club: ", choices=[], validators=[InputRequired()])
     submit = SubmitField("Complete")
     
 class RSVPForm(FlaskForm):

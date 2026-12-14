@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - Campus Connect</title>
+    <title>Add Event - Campus Connect</title>
+    <link rel="icon" type="image/png" href="/static/images/favicon.png">
     <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body>
@@ -53,6 +54,11 @@
             <div class="form-group">
                 {{ form.location.label(class="form-label") }}
                 {{ form.location(class="form-control") }}
+            </div>
+
+            <div class="form-group">
+                {{ form.club.label(class="form-label") }}
+                {{ form.club(class="form-control") }}
             </div>
 
             {{ form.submit(class="btn btn-primary") }}
