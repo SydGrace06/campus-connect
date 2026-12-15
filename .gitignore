@@ -10,7 +10,6 @@ venv/
 
 # Flask / local database
 instance/
-*.db
 *.sqlite
 *.sqlite3
 
