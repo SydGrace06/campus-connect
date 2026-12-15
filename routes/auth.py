@@ -123,7 +123,7 @@ def post_login():
     form = LoginForm()
     if form.validate():
         # try to get the user associated with this email address
-        user: Account|None = get_user(email=form.email.data)
+        user: Account|None = get_user(email=form.email.data.strip().lower()) 
         # if this user exists and the password matches
         if user is not None and pwd_hasher.check(str(form.password.data), user.pwd_hasher):
             # log this user in through the login_manager
